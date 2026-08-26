@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I Ching Guessing Game</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #131b2e;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --border: #1e293b;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0 0 4px 0;
+            text-align: center;
+        }
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin: 0 0 12px 0;
+            text-align: center;
+        }
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 440px;
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background-color: var(--card-bg);
+            padding: 16px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .score-board {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+        .prompt-box {
+            background-color: #1a233a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            width: 100%;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+        .symbol-display {
+            font-size: 3rem;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+        .question-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .choices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        .choice-btn {
+            background-color: #1e293b;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            word-break: break-word;
+        }
+        .choice-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background-color: #26334d;
+        }
+        .choice-btn.correct {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: #ffffff;
+        }
+        .choice-btn.incorrect {
+            background-color: var(--error);
+            border-color: var(--error);
+            color: #ffffff;
+        }
+        .next-btn {
+            background-color: var(--accent);
+            color: var(--bg-color);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            transition: opacity 0.2s;
+        }
+        .next-btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>I Ching Guessing Game</h1>
+    <p class="subtitle">Test your knowledge of the hexagrams and their meanings.</p>
+
+    <div class="game-container">
+        <div class="score-board">Score: <span id="score">0</span></div>
+        
+        <div class="prompt-box">
+            <div class="symbol-display" id="symbolDisplay">䷀</div>
+            <div class="question-text" id="questionText">What is the name and meaning of this hexagram?</div>
+        </div>
+
+        <div class="choices-grid" id="choicesGrid">
+            <!-- Choices inserted via JS -->
+        </div>
+
+        <button class="next-btn" id="nextBtn" onclick="nextRound()">Next Hexagram</button>
+    </div>
+
+    <script>
+        const hexagrams = [
+            {n: "Qian", m: "The Creative, Heaven", sym: "䷀"},
+            {n: "Kun", m: "The Receptive, Earth", sym: "䷁"},
+            {n: "Zhun", m: "Initial Difficulty", sym: "䷂"},
+            {n: "Meng", m: "Youthful Folly", sym: "䷃"},
+            {n: "Xu", m: "Waiting, Patience", sym: "䷄"},
+            {n: "Song", m: "Conflict, Dispute", sym: "䷅"},
+            {n: "Shi", m: "The Army", sym: "䷆"},
+            {n: "Bi", m: "Union, Alliance", sym: "䷇"},
+            {n: "Xiao Chu", m: "Small Taming", sym: "䷈"},
+            {n: "Lu", m: "Treading, Conduct", sym: "䷉"},
+            {n: "Tai", m: "Peace, Flow", sym: "䷊"},
+            {n: "Pi", m: "Standstill", sym: "䷋"},
+            {n: "Tong Ren", m: "Fellowship", sym: "䷌"},
+            {n: "Da You", m: "Great Possession", sym: "䷍"},
+            {n: "Qian", m: "Modesty, Balance", sym: "䷎"},
+            {n: "Yu", m: "Enthusiasm, Joy", sym: "䷏"},
+            {n: "Sui", m: "Following", sym: "䷐"},
+            {n: "Gu", m: "Work on Decayed", sym: "䷑"},
+            {n: "Lin", m: "Approach", sym: "䷒"},
+            {n: "Guan", m: "Contemplation", sym: "䷓"},
+            {n: "Shi He", m: "Biting Through", sym: "䷔"},
+            {n: "Bi", m: "Grace, Adornment", sym: "䷕"},
+            {n: "Bo", m: "Splitting Apart", sym: "䷖"},
+            {n: "Fu", m: "Return, Turning Point", sym: "䷗"},
+            {n: "Wu Wang", m: "Innocence", sym: "䷘"},
+            {n: "Da Chu", m: "Great Taming", sym: "䷙"},
+            {n: "Yi", m: "Nourishment", sym: "䷚"},
+            {n: "Da Guo", m: "Great Preponderance", sym: "䷛"},
+            {n: "Kan", m: "The Abysmal, Water", sym: "䷜"},
+            {n: "Li", m: "The Clinging, Fire", sym: "䷝"},
+            {n: "Xian", m: "Influence", sym: "䷞"},
+            {n: "Heng", m: "Duration", sym: "䷟"},
+            {n: "Dun", m: "Retreat", sym: "䷠"},
+            {n: "Da Zhuang", m: "Great Power", sym: "䷡"},
+            {n: "Jin", m: "Progress, Advance", sym: "䷢"},
+            {n: "Ming Yi", m: "Darkening of Light", sym: "䷣"},
+            {n: "Jia Ren", m: "The Family", sym: "䷤"},
+            {n: "Kui", m: "Opposition", sym: "䷥"},
+            {n: "Jian", m: "Obstruction", sym: "䷦"},
+            {n: "Xie", m: "Deliverance, Relief", sym: "䷧"},
+            {n: "Sun", m: "Decrease", sym: "䷨"},
+            {n: "Yi", m: "Increase, Expansion", sym: "䷩"},
+            {n: "Guai", m: "Breakthrough", sym: "䷪"},
+            {n: "Gou", m: "Coming to Meet", sym: "䷫"},
+            {n: "Cui", m: "Gathering Together", sym: "䷬"},
+            {n: "Sheng", m: "Pushing Upward", sym: "䷭"},
+            {n: "Kun", m: "Oppression", sym: "䷮"},
+            {n: "Jing", m: "The Well, Source", sym: "䷯"},
+            {n: "Ge", m: "Revolution", sym: "䷰"},
+            {n: "Ding", m: "The Cauldron", sym: "䷱"},
+            {n: "Zhen", m: "The Arousing", sym: "䷲"},
+            {n: "Gen", m: "Keeping Still", sym: "䷳"},
+            {n: "Jian", m: "Development", sym: "䷴"},
+            {n: "Gui Mei", m: "Marrying Maiden", sym: "䷵"},
+            {n: "Feng", m: "Abundance", sym: "䷶"},
+            {n: "Lu", m: "The Wanderer", sym: "䷷"},
+            {n: "Xun", m: "The Gentle, Wind", sym: "䷸"},
+            {n: "Dui", m: "The Joyous, Lake", sym: "䷹"},
+            {n: "Huan", m: "Dispersion", sym: "䷺"},
+            {n: "Jie", m: "Limitation", sym: "䷻"},
+            {n: "Zhong Fu", m: "Inner Truth", sym: "䷼"},
+            {n: "Xiao Guo", m: "Small Preponderance", sym: "䷽"},
+            {n: "Ji Ji", m: "After Completion", sym: "䷾"},
+            {n: "Wei Ji", m: "Before Completion", sym: "䷿"}
+        ];
+
+        let score = 0;
+        let currentTarget = null;
+        let answered = false;
+
+        const scoreEl = document.getElementById('score');
+        const symbolDisplay = document.getElementById('symbolDisplay');
+        const choicesGrid = document.getElementById('choicesGrid');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function getRandomItems(arr, count, exclude) {
+            const shuffled = [...arr].filter(item => item !== exclude).sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        function nextRound() {
+            answered = false;
+            nextBtn.style.display = 'none';
+            
+            currentTarget = hexagrams[Math.floor(Math.random() * hexagrams.length)];
+            symbolDisplay.textContent = currentTarget.sym;
+
+            const wrongs = getRandomItems(hexagrams, 3, currentTarget);
+            const choices = [...wrongs, currentTarget].sort(() => 0.5 - Math.random());
+
+            choicesGrid.innerHTML = '';
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = `${choice.n} — ${choice.m}`;
+                btn.onclick = () => checkAnswer(choice, btn);
+                choicesGrid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedChoice, btnElement) {
+            if (answered) return;
+            answered = true;
+
+            const allButtons = choicesGrid.querySelectorAll('.choice-btn');
+
+            if (selectedChoice === currentTarget) {
+                score++;
+                scoreEl.textContent = score;
+                btnElement.classList.add('correct');
+            } else {
+                btnElement.classList.add('incorrect');
+                allButtons.forEach(btn => {
+                    if (btn.textContent.startsWith(currentTarget.n)) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            allButtons.forEach(btn => btn.disabled = true);
+            nextBtn.style.display = 'inline-block';
+        }
+
+        nextRound();
+    </script>
+</body>
+</html>
